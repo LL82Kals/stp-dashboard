@@ -1,0 +1,24 @@
+# STP Dashboard : reglages. Ce fichier est recree s'il est efface ou illisible.
+config:
+  # AUTO : le port de l'ecran est detecte automatiquement (sinon par exemple COM4)
+  COM_PORT: AUTO
+  THEME: STP9_2
+  HW_SENSORS: AUTO
+  ETH: ''
+  WLO: ''
+  CPU_FAN: AUTO
+  PING: 127.0.0.1
+  WEATHER_API_KEY: ''
+  WEATHER_LATITUDE: 0
+  WEATHER_LONGITUDE: 0
+  WEATHER_UNITS: metric
+  WEATHER_LANGUAGE: fr
+
+display:
+  # Turing Smart Screen 3,5" (revision A)
+  REVISION: A
+  # Luminosite de 0 a 100 (l'ecran chauffe au-dela de 50)
+  BRIGHTNESS: 50
+  # true : image retournee (cable USB de l'autre cote)
+  DISPLAY_REVERSE: false
+  RESET_ON_STARTUP: true

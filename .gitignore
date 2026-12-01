@@ -1,0 +1,10 @@
+.venv/
+build/
+dist/
+sauvegardes/
+__pycache__/
+*.pyc
+log.log
+config.yaml
+status.txt
+res/stp_source/

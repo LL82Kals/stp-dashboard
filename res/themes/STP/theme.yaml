@@ -1,0 +1,123 @@
+---
+author: "STP Dashboard"
+# Theme STP - style HUD holographique : decor fixe genere par make_background.py (disposition dans
+# library/stp_layout.py), parties dynamiques dessinees par library/stp_widgets.py :
+#   STP_ARC   = jauge d'utilisation facon compteur : degrade bleu -> rose, zone rouge des 75 %
+#   STP_ORB   = orbe de temperature bleu (froid) -> rouge (chaud), clignote au-dela de BLINK_AT
+#   STP_VALUE = texte, plusieurs lignes empilees si FORMAT contient \n (date en mauve du logo, heure en cyan avec ":" mauves via SEP_COLOR)
+
+display:
+  DISPLAY_SIZE: 3.5"
+  DISPLAY_ORIENTATION: landscape
+  DISPLAY_RGB_LED: 110, 225, 255
+
+static_images:
+  BACKGROUND:
+    PATH: background.png
+    X: 0
+    Y: 0
+    WIDTH: 480
+    HEIGHT: 320
+
+STATS:
+  CPU:
+    PERCENTAGE:
+      INTERVAL: 1
+      GRAPH:
+        SHOW: True
+        STYLE: STP_ARC
+        X: 106
+        Y: 114
+        RADIUS: 68
+        PAD: 20
+        LABEL: LOAD
+        LABEL_SIZE: 10
+        LABEL_DY: 30
+        FONT_SIZE: 44
+        UNIT_FONT_SIZE: 18
+        BACKGROUND_IMAGE: background.png
+    TEMPERATURE:
+      INTERVAL: 1
+      RADIAL:
+        SHOW: True
+        STYLE: STP_ORB
+        X: 106
+        Y: 256
+        RADIUS: 34
+        MIN_VALUE: 70
+        MAX_VALUE: 80
+        BLINK_AT: 88
+        LABEL: TEMP
+        LABEL_SIZE: 9
+        FONT_SIZE: 26
+        UNIT_FONT_SIZE: 12
+        BACKGROUND_IMAGE: background.png
+
+  GPU:
+    INTERVAL: 1
+    PERCENTAGE:
+      GRAPH:
+        SHOW: True
+        STYLE: STP_ARC
+        X: 374
+        Y: 114
+        RADIUS: 68
+        PAD: 20
+        LABEL: LOAD
+        LABEL_SIZE: 10
+        LABEL_DY: 30
+        FONT_SIZE: 44
+        UNIT_FONT_SIZE: 18
+        BACKGROUND_IMAGE: background.png
+    TEMPERATURE:
+      RADIAL:
+        SHOW: True
+        STYLE: STP_ORB
+        X: 374
+        Y: 256
+        RADIUS: 34
+        MIN_VALUE: 35
+        MAX_VALUE: 85
+        BLINK_AT: 80
+        LABEL: TEMP
+        LABEL_SIZE: 9
+        FONT_SIZE: 26
+        UNIT_FONT_SIZE: 12
+        BACKGROUND_IMAGE: background.png
+
+  DATE:
+    INTERVAL: 1
+    DAY:
+      TEXT:
+        SHOW: True
+        STYLE: STP_VALUE
+        FORMAT: "EEE\nd\nMMM"
+        UPPER: True
+        X: 216
+        Y: 24
+        WIDTH: 48
+        HEIGHT: 118
+        FONT: roboto-mono/RobotoMono-Regular.ttf
+        LINE_SIZES: [14, 28, 14]
+        LINE_GAP: 9
+        FONT_COLOR: 140, 90, 230
+        GLOW_COLOR: 140, 90, 230
+        GLOW: 0.5
+        BACKGROUND_IMAGE: background.png
+    HOUR:
+      TEXT:
+        SHOW: True
+        STYLE: STP_VALUE
+        FORMAT: "HH\n:\nmm"
+        X: 216
+        Y: 160
+        WIDTH: 48
+        HEIGHT: 132
+        FONT: jetbrains-mono/JetBrainsMono-Regular.ttf
+        LINE_SIZES: [34, 20, 34]
+        LINE_GAP: 6
+        FONT_COLOR: 0, 236, 255
+        GLOW_COLOR: 0, 236, 255
+        SEP_COLOR: 140, 90, 230
+        GLOW: 0.75
+        BACKGROUND_IMAGE: background.png

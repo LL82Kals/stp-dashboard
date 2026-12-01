@@ -1,0 +1,25 @@
+babel 2.17.0 - BSD-3-Clause - https://pypi.org/project/babel/
+certifi 2026.11.20 - MPL-2.0 - https://github.com/certifi/python-certifi
+cffi 2.1.1 - MIT-0 - https://pypi.org/project/cffi/
+charset-normalizer 3.5.3 - MIT - https://github.com/jawah/charset_normalizer
+clr_loader 0.3.1 - MIT - https://pypi.org/project/clr_loader/
+GPUtil 1.4.0 - MIT - https://github.com/anderskm/gputil
+idna 3.20 - BSD-3-Clause - https://pypi.org/project/idna/
+numpy 2.4.6 - BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 - https://github.com/numpy/numpy
+pillow 12.1.1 - MIT-CMU - https://pypi.org/project/pillow/
+ping3 5.1.6 - MIT - https://github.com/kyan001/ping3
+psutil 7.2.2 - BSD-3-Clause - https://pypi.org/project/psutil/
+pyadl 0.1 - MIT - https://github.com/nicolargo/pyadl
+pycparser 3.12 - BSD-3-Clause - https://pypi.org/project/pycparser/
+pyserial 3.5 - BSD - https://github.com/pyserial/pyserial
+pystray 0.19.5 - LGPLv3 - https://pypi.org/project/pystray/
+pythonnet 3.2.1 - MIT - https://github.com/pythonnet/pythonnet
+pywin32 312 - PSF - https://pypi.org/project/pywin32/
+PyYAML 6.0.4 - MIT - https://github.com/yaml/pyyaml
+requests 2.32.5 - Apache-2.0 - https://pypi.org/project/requests/
+six 1.17.0 - MIT - https://github.com/benjaminp/six
+urllib3 2.8.0 - MIT - https://pypi.org/project/urllib3/
+uptime 3.0.1 - BSD License - https://github.com/Cairnarvon/uptime
+pyinstaller 6.22.3 - GPLv2-or-later with a special exception which allows to use PyInstaller to build - https://pypi.org/project/pyinstaller/
+setuptools 84.2.1 - MIT - https://pypi.org/project/setuptools/
+packaging 26.4 - Apache-2.0 OR BSD-2-Clause - https://github.com/pypa/packaging
