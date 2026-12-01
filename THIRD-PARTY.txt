@@ -9,7 +9,7 @@ Les mentions de copyright d'origine sont conservees dans l'en-tete de chaque fic
 Les fichiers modifies ou ajoutes pour STP Dashboard (2026) le signalent en en-tete.
 
 Le texte complet de chaque licence est dans le dossier « licenses ». Le code source complet (STP Dashboard et tous
-les composants ci-dessous) est dans le dossier « Source » installe a cote du programme.
+les composants ci-dessous) est dans le dossier « Source » installe a cote du programme, et en ligne : https://github.com/LL82Kals/stp-dashboard
 
 COMPOSANTS INCLUS DANS LE PROGRAMME
 -----------------------------------

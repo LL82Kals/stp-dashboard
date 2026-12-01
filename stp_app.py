@@ -262,7 +262,8 @@ de turing-smart-screen-python, dont ce logiciel est une version modifiée.
 Logiciel libre sous licence GNU GPL version 3 ou ultérieure : vous pouvez
 l'utiliser, l'étudier, le modifier et le redistribuer selon ses termes.
 Il est fourni SANS AUCUNE GARANTIE.
-Le code source complet est fourni avec cette copie."""
+Le code source complet est fourni avec cette copie
+et publié sur https://github.com/LL82Kals/stp-dashboard"""
 
 
 def about(parent=None):

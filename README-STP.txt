@@ -15,5 +15,5 @@ Si Windows SmartScreen affiche « Windows a protege votre PC » : « Information
 (le programme n'est pas encore signe numeriquement).
 
 Logiciel libre sous licence GNU GPL v3 ou ulterieure, SANS AUCUNE GARANTIE : voir LICENSE.
-Composants tiers : THIRD-PARTY.txt. Code source complet : dossier « Source ». Aucun accord de confidentialite n'est demande ;
+Composants tiers : THIRD-PARTY.txt. Code source complet : dossier « Source » et https://github.com/LL82Kals/stp-dashboard Aucun accord de confidentialite n'est demande ;
 vous pouvez copier, modifier et redistribuer ce logiciel selon les termes de la GPL.

@@ -18,7 +18,7 @@ Composants tiers et leurs licences : [THIRD-PARTY.txt](THIRD-PARTY.txt) et dossi
 
 ## Utiliser
 
-Installeur : voir la page « Releases » du dépôt. Branchez l'écran en USB, installez, lancez « STP Dashboard ».
+L'installeur est distribué séparément (zip de la bêta) ; il se reconstruit aussi depuis ces sources (voir plus bas). Branchez l'écran en USB, installez, lancez « STP Dashboard ».
 Sans signature numérique, Windows peut afficher « Windows a protégé votre PC » : « Informations complémentaires »
 puis « Exécuter quand même ».
 
