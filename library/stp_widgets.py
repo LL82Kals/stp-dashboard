@@ -280,8 +280,11 @@ def orb(lcd, background, theme, temp):
     box = (cx - R - pad, cy - R - pad, cx + R + pad, cy + R + pad)
     c = _canvas(lcd, background, box)
     o = (R + pad) * SS
+    missing = math.isnan(temp)  # mesure illisible : orbe froid, « N/D » sans unite
+    if missing:
+        temp = theme.get("MIN_VALUE", 35)
     col = temp_color(temp, theme.get("MIN_VALUE", 35), theme.get("MAX_VALUE", 90))
-    hot = temp >= theme.get("BLINK_AT", 85)
+    hot = not missing and temp >= theme.get("BLINK_AT", 85)
     key = (cx, cy)
     _blink[key] = (not _blink.get(key, True)) if hot else False
     k = 0.45 if _blink[key] else 1.0          # phase "eteinte" du clignotement
@@ -316,9 +319,9 @@ def orb(lcd, background, theme, temp):
     # valeur
     f_main = font(theme.get("FONT", F_NUM), theme.get("FONT_SIZE", 17) * SS)
     f_unit = font(theme.get("UNIT_FONT", F_NUM), theme.get("UNIT_FONT_SIZE", 8) * SS)
-    txt, unit = f"{int(round(temp))}", "°C"
+    txt, unit = ("N/D", "") if missing else (f"{int(round(temp))}", "°C")
     wm, wu = f_main.getlength(txt), f_unit.getlength(unit)
-    left = o - (wm + wu + SS) / 2
+    left = o - (wm + wu + (SS if unit else 0)) / 2
     base = o + f_main.size * 0.34
     neon_text(c, (left, base), txt, f_main, fill=WHITE, glow_color=(0, 0, 0), anchor="ls", glow_alpha=0.7)
     neon_text(c, (left + wm + SS, base - f_main.size * 0.38), unit, f_unit, fill=WHITE, glow_color=(0, 0, 0),

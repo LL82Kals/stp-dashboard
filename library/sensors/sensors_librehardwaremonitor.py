@@ -35,6 +35,7 @@ import psutil
 from win32api import *
 
 import library.sensors.sensors as sensors
+from library import stp_cpu_sensor
 from library.log import logger
 
 # Import LibreHardwareMonitor dll to Python
@@ -175,32 +176,16 @@ class Cpu(sensors.Cpu):
 
     @staticmethod
     def temperature() -> float:
+        # releve de la tache « STP Dashboard Capteurs » (installation) ; sinon lecture directe
+        shared = stp_cpu_sensor.read_shared()
+        if not math.isnan(shared):
+            return shared
         cpu = get_hw_and_update(Hardware.HardwareType.Cpu)
         try:
-            # By default, the average temperature of all CPU cores will be used
-            for sensor in cpu.Sensors:
-                if sensor.SensorType == Hardware.SensorType.Temperature and str(sensor.Name).startswith(
-                        "Core Average") and sensor.Value:
-                    return float(sensor.Value)
-            # If not available, the max core temperature will be used
-            for sensor in cpu.Sensors:
-                if sensor.SensorType == Hardware.SensorType.Temperature and str(sensor.Name).startswith(
-                        "Core Max") and sensor.Value:
-                    return float(sensor.Value)
-            # If not available, the CPU Package temperature (usually same as max core temperature) will be used
-            for sensor in cpu.Sensors:
-                if sensor.SensorType == Hardware.SensorType.Temperature and str(sensor.Name).startswith(
-                        "CPU Package") and sensor.Value:
-                    return float(sensor.Value)
-            # Otherwise any sensor named "Core..." will be used
-            for sensor in cpu.Sensors:
-                if sensor.SensorType == Hardware.SensorType.Temperature and str(sensor.Name).startswith(
-                        "Core") and sensor.Value:
-                    return float(sensor.Value)
-        except:
-            pass
-
-        return math.nan
+            return stp_cpu_sensor.pick_temperature(
+                [(str(s.Name), s.Value) for s in cpu.Sensors if s.SensorType == Hardware.SensorType.Temperature])
+        except Exception:
+            return math.nan
 
     @staticmethod
     def fan_percent(fan_name: str = None) -> float:

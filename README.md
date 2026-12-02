@@ -4,7 +4,14 @@ Affichage de l'état d'un PC Windows (processeur, carte graphique, températures
 **Turing Smart Screen 3,5" (révision A)** : 21 configurations (10 fixes, 11 animées), changement à chaud,
 détection automatique de l'écran, reconnexion après débranchement ou veille.
 
-Version : **1.0.0-beta.1** · Windows 10 (1809) / 11, 64 bits · Interface en français.
+Version : **1.0.0-beta.2** · Windows 10 (1809) / 11, 64 bits · Interface en français.
+
+## Température du processeur
+
+Rien à faire pour l'utilisateur : l'installeur (une seule autorisation administrateur) installe le pilote PawnIO
+s'il manque et crée la tâche « STP Dashboard Capteurs » (compte système). L'affichage tourne ensuite avec les
+droits ordinaires. Une mesure illisible affiche « N/D » ; diagnostic dans `data\capteurs.log` du dossier installé.
+Notice d'installation : [packaging/LISEZMOI.txt](packaging/LISEZMOI.txt).
 
 ## Licence
 
@@ -29,6 +36,7 @@ py -3.14 -m venv .venv
 .venv\Scripts\pip install pyserial PyYAML psutil pystray babel Pillow numpy ping3 uptime requests GPUtil pyadl pythonnet pywin32
 .venv\Scripts\python stp_launcher.py          # fenêtre de réglages (lance aussi l'affichage)
 .venv\Scripts\python tests\stp\test_beta.py   # batterie de tests (écran et capteurs simulés)
+.venv\Scripts\python tests\stp\test_capteurs.py   # température du processeur : machines simulées
 ```
 
 Construire l'installeur : `.venv\Scripts\pip install pyinstaller`, installer Inno Setup 6, puis

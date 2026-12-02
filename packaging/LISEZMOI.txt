@@ -1,0 +1,48 @@
+﻿STP DASHBOARD 1.0.0-beta.2 - NOTICE D'INSTALLATION
+===================================================
+
+Affiche l'état de votre PC (processeur, carte graphique, températures, heure) sur un écran USB
+Turing Smart Screen 3,5" (révision A). Windows 10 (1809) ou 11, 64 bits.
+
+1. BRANCHER L'ÉCRAN
+   Branchez l'écran à un port USB de votre PC avec son câble. Aucun pilote à installer à la main.
+   Si vous le branchez plus tard (ou le débranchez), le programme le détecte tout seul.
+
+2. INSTALLER
+   Double-cliquez sur STP-Dashboard-1.0.0-beta.2-Setup.exe et suivez les étapes.
+   Windows peut afficher « Windows a protégé votre PC » : l'installeur n'est pas signé numériquement.
+   Ce n'est pas un défaut du fichier : cliquez sur « Informations complémentaires »,
+   puis sur « Exécuter quand même ».
+   Acceptez la demande d'autorisation de Windows : c'est la seule fois. L'installeur met en place tout seul
+   le lecteur de capteurs (température du processeur) ; rien d'autre à installer, à cocher ou à régler.
+   Le programme s'utilise ensuite avec un compte ordinaire. Si Windows demande de redémarrer, acceptez.
+
+3. LANCER
+   Ouvrez « STP Dashboard » (Bureau ou menu Démarrer), choisissez une configuration,
+   puis cliquez sur « Appliquer à l'écran ». Une icône près de l'horloge permet de rouvrir
+   les réglages, d'ouvrir « À propos » ou de quitter. Le programme peut démarrer avec Windows
+   (option de l'installeur). Désinstallation : Paramètres Windows > Applications.
+
+Si une valeur affiche « N/D » : elle est illisible sur ce PC (processeur pas encore pris en charge, ou lecteur
+de capteurs bloqué par un antivirus). Envoyez alors le fichier capteurs.log (menu Démarrer,
+« STP Dashboard - Diagnostic capteurs »).
+
+Si l'écran reste noir : vérifiez le câble, fermez tout autre logiciel qui pilote l'écran
+(par exemple Turing System Monitor). Journal : %LOCALAPPDATA%\STP Dashboard\log.log
+
+
+LICENCE ET CODE SOURCE
+----------------------
+STP Dashboard est un logiciel libre, distribué sous licence GNU GPL version 3 ou ultérieure
+(texte complet : fichier LICENSE-GPL-3.0.txt de ce zip). Il est fourni SANS AUCUNE GARANTIE.
+Il est dérivé de « turing-smart-screen-python » (Copyright 2021 Matthieu Houdebine et contributeurs,
+https://github.com/mathoudebine/turing-smart-screen-python) ; les mentions de copyright d'origine
+sont conservées. Vous pouvez l'utiliser, le copier, le modifier et le redistribuer selon la GPL.
+
+Code source complet, en ligne et public : https://github.com/LL82Kals/stp-dashboard
+Il est aussi inclus dans l'installeur et copié sur votre PC dans le dossier
+« Source » de STP Dashboard (par défaut C:\Program Files\STP Dashboard\Source), avec les sources
+des composants tiers. Le menu Démarrer propose aussi « STP Dashboard - Code source »,
+« STP Dashboard - Licence et composants tiers » et le bouton « À propos » du programme.
+Si vous n'avez pas pu installer le programme, demandez le code source à la personne qui vous a
+remis ce zip : elle est tenue de vous le fournir.

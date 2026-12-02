@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
-VERSION = "1.0.0-beta.1"
+VERSION = "1.0.0-beta.2"
 ISCC = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"
 
 
@@ -23,7 +23,7 @@ def run(*command):
 def source_zip():
     """Code source complet de STP Dashboard (sans sauvegardes, journaux, historique personnel ni dossiers generes)."""
     skip_dirs = {".git", ".venv", "sauvegardes", "build", "dist", "__pycache__", ".github", "docs"}
-    skip_names = {"log.log", "run.log", "out.log", "err.log", "tmp", "screencap.png", "config.yaml", "status.txt"}
+    skip_names = {"log.log", "run.log", "out.log", "err.log", "tmp", "screencap.png", "config.yaml", "status.txt", "AVANCEMENT.md"}
     target = BUILD / "Source" / f"STP-Dashboard-{VERSION}-source.zip"
     target.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
@@ -46,7 +46,7 @@ def source_zip():
 
 
 def main():
-    for folder in (BUILD / "pyi", DIST):
+    for folder in (BUILD / "pyi", BUILD / "Source", DIST):
         shutil.rmtree(folder, ignore_errors=True)
     stp_ico = ROOT / "res/icons/stp-dashboard/stp.ico"
     run(sys.executable, "packaging/gather_licenses.py")

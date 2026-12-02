@@ -3,7 +3,7 @@
 from pathlib import Path
 
 ROOT = Path(SPECPATH).parent
-VERSION = "1.0.0.0"
+VERSION = "1.0.0.2"
 datas = []
 
 
@@ -38,7 +38,7 @@ add(ROOT / "licenses", "licenses")
 a = Analysis([str(ROOT / "stp_launcher.py")], pathex=[str(ROOT)], datas=datas,
              hiddenimports=["main", "stp_app", "clr", "pythonnet", "win32com.shell.shell", "win32com.propsys.propsys",
                             "pystray._win32", "babel.numbers", "serial.tools.list_ports_windows", "pyadl", "GPUtil",
-                            "library.sensors.sensors_python", "library.sensors.sensors_librehardwaremonitor"],
+                            "library.stp_cpu_sensor", "library.sensors.sensors_python", "library.sensors.sensors_librehardwaremonitor"],
              excludes=["matplotlib", "scipy", "pandas", "pytest", "IPython", "ruamel", "sv_ttk", "tktooltip"])
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="STPDashboard", console=False,

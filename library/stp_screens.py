@@ -59,6 +59,7 @@ class Screen:
             self.im.alpha_composite(layer, bb[:2])
 
     def text(self, x, y, t, size, color=WH, f=R, anchor="m", glow=0.0, sp=0.0):
+        t = clean(t)
         ft = font(f, int(size * S))
         w = sum(ft.getlength(c) for c in t) + sp * S * (len(t) - 1)
         px, py = self.pt(x, y)
@@ -397,13 +398,23 @@ _ticks = 0
 
 
 class Missing(int):
-    """Mesure indisponible sur cette machine : vaut 0 pour les jauges et s'affiche « -- »."""
+    """Mesure indisponible sur cette machine : vaut 0 pour les jauges et s'affiche « N/D »."""
 
     def __format__(self, spec):
-        return "--"
+        return NA
 
     def __str__(self):
-        return "--"
+        return NA
+
+
+NA = "N/D"
+
+
+def clean(text: str) -> str:
+    """Pas d'unite derriere une mesure illisible."""
+    for unit in ("°C", "°", "%"):
+        text = text.replace(NA + unit, NA)
+    return text
 
 
 def _int(value) -> int:
@@ -433,7 +444,7 @@ def read_values(sensors) -> dict:
     values.update(
         cpu=cpu, ct=_int(sensors.Cpu.temperature()), gpu=_int(load), gt=_int(gpu_temp),
         ram=_int(ram.percent), ramgo=f"{(ram.total - ram.available) / 2 ** 30:.1f} Go".replace(".", ","),
-        vram=_int(vram), vramgo="-- Go" if math.isnan(vram_mb) else f"{vram_mb / 1024:.1f} Go".replace(".", ","),
+        vram=_int(vram), vramgo=NA if math.isnan(vram_mb) else f"{vram_mb / 1024:.1f} Go".replace(".", ","),
         ssd=_int(psutil.disk_usage(os.environ.get("SystemDrive", "C:") + "\\").percent),
         down=format_rate(down), up=format_rate(up), uptime=f"{up_s // 3600} h {up_s % 3600 // 60:02d}",
         hcpu=_history["shown"][0], hgpu=_history["shown"][1])

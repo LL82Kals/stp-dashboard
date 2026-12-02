@@ -12,7 +12,7 @@ from functools import lru_cache
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from library.stp_screens import Screen, _duotone, SOURCE, S, B, R, CY, BL, MG, VI, RD, GO, GR, WH, dim
+from library.stp_screens import Screen, _duotone, SOURCE, S, B, R, CY, BL, MG, VI, RD, GO, GR, WH, dim, clean
 from library.stp_style import font
 
 MV = (150, 90, 240)  # mauve du logo STP
@@ -86,7 +86,7 @@ class Frame:
         self.im.paste(sprite, (int(x), int(y)), sprite)
 
     def text(self, x, y, t, size, color=WH, f=B, anchor="m", glow=1.5, sp=0.0):
-        sprite, pad, w = _text_sprite(t, size, tuple(color), f, glow, sp)
+        sprite, pad, w = _text_sprite(clean(t), size, tuple(color), f, glow, sp)
         x -= {"l": 0, "m": w / 2, "r": w}[anchor]
         self.paste(sprite, round(x - pad), round(y - sprite.height / 2))
 

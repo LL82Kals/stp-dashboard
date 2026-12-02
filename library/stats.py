@@ -265,7 +265,14 @@ def display_themed_percent_radial_bar(theme_data, value):
     )
 
 
+def _unreadable_orb(radial_data, value) -> bool:
+    return math.isnan(value) and radial_data.get("STYLE") == "STP_ORB"
+
+
 def display_themed_temperature_radial_bar(theme_data, value):
+    if _unreadable_orb(theme_data, value):
+        display_themed_radial_bar(theme_data=theme_data, value=value)
+        return
     display_themed_radial_bar(
         theme_data=theme_data,
         value=0 if math.isnan(value) else int(value),
@@ -379,6 +386,10 @@ class CPU:
         cpu_temp_radial_data = config.THEME_DATA['STATS']['CPU']['TEMPERATURE']['RADIAL']
         cpu_temp_graph_data = config.THEME_DATA['STATS']['CPU']['TEMPERATURE']['GRAPH']
         cpu_temp_line_graph_data = config.THEME_DATA['STATS']['CPU']['TEMPERATURE']['LINE_GRAPH']
+
+        if _unreadable_orb(cpu_temp_radial_data, temperature):
+            display_themed_temperature_radial_bar(cpu_temp_radial_data, temperature)
+            return
 
         if math.isnan(temperature):
             temperature = 0
@@ -564,20 +575,23 @@ class Gpu:
         gpu_temp_graph_data = theme_gpu_data['TEMPERATURE']['GRAPH']
         gpu_temp_line_graph_data = theme_gpu_data['TEMPERATURE']['LINE_GRAPH']
 
-        if math.isnan(temperature):
-            temperature = 0
-            if gpu_temp_text_data['SHOW'] or gpu_temp_radial_data['SHOW'] or gpu_temp_graph_data[
-                'SHOW'] or gpu_temp_line_graph_data['SHOW']:
-                logger.warning("Your GPU temperature is not supported yet")
-                gpu_temp_text_data['SHOW'] = False
-                gpu_temp_radial_data['SHOW'] = False
-                gpu_temp_graph_data['SHOW'] = False
-                gpu_temp_line_graph_data['SHOW'] = False
+        if _unreadable_orb(gpu_temp_radial_data, temperature):
+            display_themed_temperature_radial_bar(gpu_temp_radial_data, temperature)
+        else:
+            if math.isnan(temperature):
+                temperature = 0
+                if gpu_temp_text_data['SHOW'] or gpu_temp_radial_data['SHOW'] or gpu_temp_graph_data[
+                    'SHOW'] or gpu_temp_line_graph_data['SHOW']:
+                    logger.warning("Your GPU temperature is not supported yet")
+                    gpu_temp_text_data['SHOW'] = False
+                    gpu_temp_radial_data['SHOW'] = False
+                    gpu_temp_graph_data['SHOW'] = False
+                    gpu_temp_line_graph_data['SHOW'] = False
 
-        display_themed_temperature_value(gpu_temp_text_data, temperature)
-        display_themed_progress_bar(gpu_temp_graph_data, temperature)
-        display_themed_temperature_radial_bar(gpu_temp_radial_data, temperature)
-        display_themed_line_graph(gpu_temp_line_graph_data, cls.last_values_gpu_temperature)
+            display_themed_temperature_value(gpu_temp_text_data, temperature)
+            display_themed_progress_bar(gpu_temp_graph_data, temperature)
+            display_themed_temperature_radial_bar(gpu_temp_radial_data, temperature)
+            display_themed_line_graph(gpu_temp_line_graph_data, cls.last_values_gpu_temperature)
 
         # GPU FPS
         gpu_fps_text_data = theme_gpu_data['FPS']['TEXT']

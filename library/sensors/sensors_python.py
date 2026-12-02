@@ -34,6 +34,7 @@ import GPUtil
 import psutil
 
 import library.sensors.sensors as sensors
+from library import stp_cpu_sensor
 from library.log import logger
 
 # AMD GPU on Linux
@@ -143,7 +144,9 @@ class Cpu(sensors.Cpu):
 
     @staticmethod
     def temperature() -> float:
-        cpu_temp = math.nan
+        cpu_temp = stp_cpu_sensor.read_shared()
+        if not math.isnan(cpu_temp):
+            return cpu_temp
         try:
             sensors_temps = psutil.sensors_temperatures()
             if 'coretemp' in sensors_temps:
