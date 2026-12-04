@@ -398,7 +398,7 @@ _ticks = 0
 
 
 class Missing(int):
-    """Mesure indisponible sur cette machine : vaut 0 pour les jauges et s'affiche « N/D »."""
+    """Mesure indisponible sur cette machine : vaut 0 pour les jauges et s'affiche « -- »."""
 
     def __format__(self, spec):
         return NA
@@ -407,7 +407,7 @@ class Missing(int):
         return NA
 
 
-NA = "N/D"
+NA = "--"
 
 
 def clean(text: str) -> str:

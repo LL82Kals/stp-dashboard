@@ -1,4 +1,4 @@
-STP DASHBOARD 1.0.0-beta.2
+STP DASHBOARD 1.0.0-beta.3
 ==========================
 Affichage de l'etat de votre PC sur un ecran USB Turing Smart Screen 3,5" (revision A, USB 1A86:5722).
 
@@ -8,7 +8,7 @@ L'icone pres de l'horloge permet de rouvrir les reglages ou de quitter. L'ecran 
 Si l'ecran est absent : un message s'affiche pres de l'horloge ; branchez-le, tout reprend tout seul.
 Temperature du processeur : rien a faire. L'installeur (qui demande une seule fois l'autorisation administrateur)
 installe le lecteur de capteurs et cree la tache « STP Dashboard Capteurs » ; le programme s'utilise ensuite avec un
-compte ordinaire. Si une mesure est illisible sur votre PC, « N/D » s'affiche (diagnostic : menu Demarrer,
+compte ordinaire. Si une mesure est illisible sur votre PC, « -- » s'affiche (diagnostic : menu Demarrer,
 « STP Dashboard - Diagnostic capteurs »).
 Reglages et journal : %LOCALAPPDATA%\STP Dashboard (config.yaml, log.log).
 

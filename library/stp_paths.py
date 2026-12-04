@@ -10,7 +10,7 @@ from pathlib import Path
 import yaml
 
 APP = "STP Dashboard"
-VERSION = "1.0.0-beta.2"
+VERSION = "1.0.0-beta.3"
 FROZEN = getattr(sys, "frozen", False)
 RES = Path(__file__).resolve().parent.parent
 

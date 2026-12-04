@@ -1,4 +1,4 @@
-﻿STP DASHBOARD 1.0.0-beta.2 - NOTICE D'INSTALLATION
+﻿STP DASHBOARD 1.0.0-beta.3 - NOTICE D'INSTALLATION
 ===================================================
 
 Affiche l'état de votre PC (processeur, carte graphique, températures, heure) sur un écran USB
@@ -9,7 +9,7 @@ Turing Smart Screen 3,5" (révision A). Windows 10 (1809) ou 11, 64 bits.
    Si vous le branchez plus tard (ou le débranchez), le programme le détecte tout seul.
 
 2. INSTALLER
-   Double-cliquez sur STP-Dashboard-1.0.0-beta.2-Setup.exe et suivez les étapes.
+   Double-cliquez sur STP-Dashboard-1.0.0-beta.3-Setup.exe et suivez les étapes.
    Windows peut afficher « Windows a protégé votre PC » : l'installeur n'est pas signé numériquement.
    Ce n'est pas un défaut du fichier : cliquez sur « Informations complémentaires »,
    puis sur « Exécuter quand même ».
@@ -23,7 +23,7 @@ Turing Smart Screen 3,5" (révision A). Windows 10 (1809) ou 11, 64 bits.
    les réglages, d'ouvrir « À propos » ou de quitter. Le programme peut démarrer avec Windows
    (option de l'installeur). Désinstallation : Paramètres Windows > Applications.
 
-Si une valeur affiche « N/D » : elle est illisible sur ce PC (processeur pas encore pris en charge, ou lecteur
+Si une valeur affiche « -- » : elle est illisible sur ce PC (processeur pas encore pris en charge, ou lecteur
 de capteurs bloqué par un antivirus). Envoyez alors le fichier capteurs.log (menu Démarrer,
 « STP Dashboard - Diagnostic capteurs »).
 

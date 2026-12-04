@@ -1,38 +1,114 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 STP Dashboard authors. This program comes with ABSOLUTELY NO WARRANTY; see LICENSE.
-# Temperature du processeur sans droits administrateur pour l'utilisateur :
-#   - run() : releve execute par la tache planifiee « STP Dashboard Capteurs » (compte systeme, creee par l'installeur) ;
-#   - read_shared() : lecture du releve par l'affichage, lance avec les droits ordinaires.
-# Ce module n'importe ni les reglages ni le journal de l'utilisateur : il tourne aussi sous le compte systeme.
+# Temperature du processeur sans droits administrateur : le service Windows LibreHardwareService (installe par
+# l'installeur, MPL-2.0, https://github.com/epinter/LibreHardwareService) ecrit les capteurs de LibreHardwareMonitor
+# dans une memoire partagee lisible par tous. Ce module la lit, sans pilote ni droits particuliers.
 import ctypes
 import json
 import math
 import os
-import sys
+import struct
 import time
-from pathlib import Path
+from ctypes import wintypes
 
-RES = Path(__file__).resolve().parent.parent
-PERIOD = 2.0       # secondes entre deux releves
-STALE = 15.0       # releve plus ancien : ignore
-RETRY = 60.0       # sans temperature : le materiel est redetecte (pilote demarre apres coup, reveil...)
+MAP_NAME = r"Global\LibreHardwareService/json/sensors/data"
+STALE = 15.0        # releve plus ancien : ignore
+CACHE = 1.0         # secondes entre deux lectures de la memoire partagee
 LOG_LIMIT = 200_000
+FILE_MAP_READ = 0x0004
+MUTEX_ACCESS = 0x00100000 | 0x0001      # SYNCHRONIZE | MUTEX_MODIFY_STATE
 
 MESSAGES = {
     "ok": "temperature lue",
-    "droits": "releve lance sans droits suffisants",
+    "service": "service LibreHardwareService absent ou arrete",
+    "perime": "service LibreHardwareService fige (releve ancien)",
     "pilote": "pilote PawnIO absent",
-    "processeur": "processeur non reconnu",
+    "processeur": "aucun processeur dans le releve",
     "capteur": "aucune temperature lisible (processeur non pris en charge ou pilote bloque)",
-    "erreur": "composant de lecture des capteurs impossible a charger",
+    "erreur": "releve du service illisible",
 }
 
+_cache = [0.0, math.nan]
+_previous = None
 
-def shared_dir() -> Path:
-    """Dossier du releve : a cote du programme installe, ou seul un administrateur peut ecrire."""
-    if os.environ.get("STPDASH_SENSOR_DIR"):
-        return Path(os.environ["STPDASH_SENSOR_DIR"])
-    return (Path(sys.executable).parent if getattr(sys, "frozen", False) else RES) / "data"
+
+def map_name() -> str:
+    return os.environ.get("STPDASH_SENSOR_MAP") or MAP_NAME
+
+
+def _kernel32():
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.OpenFileMappingW.restype = k.OpenMutexW.restype = wintypes.HANDLE
+    k.OpenFileMappingW.argtypes = k.OpenMutexW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+    k.MapViewOfFile.restype = ctypes.c_void_p
+    k.MapViewOfFile.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, wintypes.DWORD, ctypes.c_size_t]
+    k.UnmapViewOfFile.argtypes = [ctypes.c_void_p]
+    k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    k.ReleaseMutex.argtypes = k.CloseHandle.argtypes = [wintypes.HANDLE]
+    k.VirtualQuery.restype = ctypes.c_size_t
+    k.VirtualQuery.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
+    return k
+
+
+class _Region(ctypes.Structure):
+    _fields_ = [("BaseAddress", ctypes.c_void_p), ("AllocationBase", ctypes.c_void_p),
+                ("AllocationProtect", wintypes.DWORD), ("PartitionId", wintypes.WORD),
+                ("RegionSize", ctypes.c_size_t), ("State", wintypes.DWORD), ("Protect", wintypes.DWORD),
+                ("Type", wintypes.DWORD)]
+
+
+def read_block(name: str):
+    """Renvoie (date du releve, octets des capteurs), ou None si la memoire partagee n'existe pas."""
+    k = _kernel32()
+    mapping = k.OpenFileMappingW(FILE_MAP_READ, False, name)
+    if not mapping:
+        return None
+    view, mutex, owned = None, None, False
+    try:
+        view = k.MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0)
+        if not view:
+            return None
+        region = _Region()
+        k.VirtualQuery(view, ctypes.byref(region), ctypes.sizeof(region))
+        size = region.RegionSize
+        mutex = k.OpenMutexW(MUTEX_ACCESS, False, name + "/MUTEX")
+        if mutex:
+            owned = k.WaitForSingleObject(mutex, 200) in (0, 0x80)
+        # en-tete : taille des metadonnees, periode, date ; puis index (longueur, position, format) et donnees
+        metadata = struct.unpack("<i", ctypes.string_at(view, 4))[0]
+        if not 12 <= metadata <= 256:
+            raise ValueError(f"en-tete inattendu ({metadata})")
+        updated = struct.unpack("<q", ctypes.string_at(view + 8, 8))[0]
+        length, offset = struct.unpack("<ii", ctypes.string_at(view + 4 + metadata + 12, 8))
+        if not (0 < offset < size and 0 <= length <= size - offset):
+            raise ValueError(f"donnees hors de la memoire ({offset}, {length})")
+        return updated, ctypes.string_at(view + offset, length)
+    finally:
+        if owned:
+            k.ReleaseMutex(mutex)
+        if mutex:
+            k.CloseHandle(mutex)
+        if view:
+            k.UnmapViewOfFile(view)
+        k.CloseHandle(mapping)
+
+
+def cpu_sensors(data: bytes):
+    """Extrait des donnees (objets JSON separes par un octet nul) le nom du processeur et ses temperatures."""
+    name, sensors = "", []
+    for chunk in data.split(b"\0"):
+        if b'"Cpu"' not in chunk:
+            continue
+        try:
+            item = json.loads(chunk.decode("utf-8", "replace"))
+            if item.get("hardwareType") != "Cpu":
+                continue
+            name = name or str(item.get("hardwareName", ""))
+            if item.get("sensorType") == "Temperature":
+                sensors.append((str(item.get("name", "")), item.get("value")))
+        except (ValueError, AttributeError):
+            continue
+    return name, sensors
 
 
 def _valid(value) -> bool:
@@ -50,30 +126,6 @@ def pick_temperature(sensors) -> float:
     return math.nan
 
 
-def diagnose(admin: bool, driver: bool, cpu: str, temperature: float) -> str:
-    if not math.isnan(temperature):
-        return "ok"
-    if not admin:
-        return "droits"
-    if not driver:
-        return "pilote"
-    return "capteur" if cpu else "processeur"
-
-
-def read_shared() -> float:
-    try:
-        data = json.loads((shared_dir() / "cpu.json").read_text(encoding="utf-8"))
-        if abs(time.time() - data["time"]) <= STALE and _valid(data["cpu_temp"]):
-            return float(data["cpu_temp"])
-    except (OSError, ValueError, TypeError, KeyError):
-        pass
-    return math.nan
-
-
-def is_admin() -> bool:
-    return ctypes.windll.shell32.IsUserAnAdmin() != 0
-
-
 def driver_installed() -> bool:
     import winreg
     try:
@@ -83,91 +135,56 @@ def driver_installed() -> bool:
         return False
 
 
-class HardwareProbe:
-    """Lecture reelle par LibreHardwareMonitor (processeur seul)."""
-
-    def __init__(self):
-        self.computer = None
-
-    def read(self):
-        """Renvoie (nom du processeur, [(nom du capteur, valeur)])."""
-        if self.computer is None:
-            import clr
-            folder = RES / "external" / "LibreHardwareMonitor"
-            clr.AddReference(str(folder / "LibreHardwareMonitorLib.dll"))
-            clr.AddReference(str(folder / "HidSharp.dll"))
-            from LibreHardwareMonitor import Hardware
-            self.kind = Hardware.SensorType.Temperature
-            self.cpu_kind = Hardware.HardwareType.Cpu
-            computer = Hardware.Computer()
-            computer.IsCpuEnabled = True
-            computer.Open()
-            self.computer = computer
-        name, sensors = "", []
-        for hardware in self.computer.Hardware:
-            if hardware.HardwareType == self.cpu_kind:
-                hardware.Update()
-                name = name or str(hardware.Name)
-                sensors += [(str(s.Name), None if s.Value is None else float(s.Value))
-                            for s in hardware.Sensors if s.SensorType == self.kind]
-        return name, sensors
-
-    def reset(self):
-        if self.computer is not None:
-            try:
-                self.computer.Close()
-            except Exception:
-                pass
-            self.computer = None
-
-
-def _log(folder: Path, line: str):
-    path = folder / "capteurs.log"
+def probe(driver=None) -> dict:
+    """Un releve complet : {status, cpu, temperature, sensors, error}. Ne leve jamais d'exception."""
+    result = {"status": "service", "cpu": "", "temperature": math.nan, "sensors": [], "error": ""}
     try:
+        block = read_block(map_name())
+        if block is None:
+            return result
+        updated, data = block
+        if abs(time.time() - updated) > STALE:
+            result["status"] = "perime"
+            return result
+        result["cpu"], result["sensors"] = cpu_sensors(data)
+        result["temperature"] = pick_temperature(result["sensors"])
+        if not math.isnan(result["temperature"]):
+            result["status"] = "ok"
+        elif not (driver_installed() if driver is None else driver):
+            result["status"] = "pilote"
+        else:
+            result["status"] = "capteur" if result["cpu"] else "processeur"
+    except Exception as e:
+        result["status"], result["error"] = "erreur", f"{type(e).__name__} : {e}"
+    return result
+
+
+def log_path():
+    from library import stp_paths
+    return stp_paths.DATA / "capteurs.log"
+
+
+def _log(result: dict):
+    try:
+        path = log_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
         mode = "w" if path.exists() and path.stat().st_size > LOG_LIMIT else "a"
         with open(path, mode, encoding="utf-8") as f:
-            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {line}\n")
+            f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {MESSAGES[result['status']]} ; processeur : "
+                    f"{result['cpu'] or 'inconnu'} ; capteurs : {result['sensors']} {result['error']}".rstrip() + "\n")
     except OSError:
         pass
 
 
-def _publish(folder: Path, data: dict):
-    temporary = folder / "cpu.tmp"
-    temporary.write_text(json.dumps(data), encoding="utf-8")
-    try:
-        os.replace(temporary, folder / "cpu.json")
-    except PermissionError:  # lecture en cours : le releve suivant remplacera le fichier
-        pass
-
-
-def run(folder=None, once=False, probe=None, admin=None, driver=None, period=PERIOD, cycles=None) -> int:
-    """Boucle de releve. probe, admin et driver permettent de simuler une machine dans les tests."""
-    folder = Path(folder) if folder else shared_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    probe = probe or HardwareProbe()
-    previous, lost, count = None, None, 0
-    while True:
-        error = ""
-        try:
-            cpu, sensors = probe.read()
-            temperature = pick_temperature(sensors)
-            status = diagnose(is_admin() if admin is None else admin,
-                              driver_installed() if driver is None else driver, cpu, temperature)
-        except Exception as e:
-            cpu, sensors, temperature, status, error = "", [], math.nan, "erreur", f"{type(e).__name__} : {e}"
-        if status != previous:
-            _log(folder, f"{MESSAGES[status]} ; processeur : {cpu or 'inconnu'} ; capteurs : {sensors} {error}".rstrip())
-            previous = status
-        _publish(folder, {"time": time.time(), "status": status, "cpu": cpu,
-                          "cpu_temp": None if math.isnan(temperature) else round(temperature, 1)})
-        count += 1
-        if once or (cycles and count >= cycles):
-            return 0
-        if status == "ok":
-            lost = None
-        else:
-            lost = lost or time.monotonic()
-            if time.monotonic() - lost >= RETRY:
-                probe.reset()
-                lost = None
-        time.sleep(period)
+def read_shared() -> float:
+    """Temperature du processeur en degres, ou NaN. Note chaque changement d'etat dans capteurs.log."""
+    global _previous
+    now = time.monotonic()
+    if _cache[0] and now - _cache[0] < CACHE:
+        return _cache[1]
+    result = probe()
+    if result["status"] != _previous:
+        _log(result)
+        _previous = result["status"]
+    _cache[:] = now, result["temperature"]
+    return result["temperature"]

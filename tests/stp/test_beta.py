@@ -187,7 +187,7 @@ for profile in Machine.PROFILES:
             failed.append(f"STPD_{n}: {e!r}")
     check(f"20 rendus : {profile}", not failed, "; ".join(failed[:4]))
 v = screens.read_values(Sensors)
-check("mesure absente affichee « N/D »", screens.clean(f"{v['ct']}°C") == "N/D" and v["vramgo"] == "N/D")
+check("mesure absente affichee « -- »", screens.clean(f"{v['ct']}°C") == "--" and v["vramgo"] == "--")
 
 # --- moteur complet : changements a chaud repetes
 Machine.profile = "nvidia"

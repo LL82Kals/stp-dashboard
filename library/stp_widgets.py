@@ -280,7 +280,7 @@ def orb(lcd, background, theme, temp):
     box = (cx - R - pad, cy - R - pad, cx + R + pad, cy + R + pad)
     c = _canvas(lcd, background, box)
     o = (R + pad) * SS
-    missing = math.isnan(temp)  # mesure illisible : orbe froid, « N/D » sans unite
+    missing = math.isnan(temp)  # mesure illisible : orbe froid, « -- » sans unite
     if missing:
         temp = theme.get("MIN_VALUE", 35)
     col = temp_color(temp, theme.get("MIN_VALUE", 35), theme.get("MAX_VALUE", 90))
@@ -319,7 +319,7 @@ def orb(lcd, background, theme, temp):
     # valeur
     f_main = font(theme.get("FONT", F_NUM), theme.get("FONT_SIZE", 17) * SS)
     f_unit = font(theme.get("UNIT_FONT", F_NUM), theme.get("UNIT_FONT_SIZE", 8) * SS)
-    txt, unit = ("N/D", "") if missing else (f"{int(round(temp))}", "°C")
+    txt, unit = ("--", "") if missing else (f"{int(round(temp))}", "°C")
     wm, wu = f_main.getlength(txt), f_unit.getlength(unit)
     left = o - (wm + wu + (SS if unit else 0)) / 2
     base = o + f_main.size * 0.34

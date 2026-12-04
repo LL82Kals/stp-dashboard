@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
-VERSION = "1.0.0-beta.2"
+VERSION = "1.0.0-beta.3"
 ISCC = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"
 
 
@@ -39,7 +39,7 @@ def source_zip():
                     continue
             if relative.parts[0] == "tests" and "stp" not in relative.parts[:2]:
                 continue
-            if path.suffix in (".pyc", ".bak") or path.parent.name == "stp_source":
+            if path.suffix in (".pyc", ".bak", ".msi") or path.parent.name == "stp_source":
                 continue
             z.write(path, f"STP-Dashboard-{VERSION}/{relative.as_posix()}")
     return target
@@ -49,6 +49,7 @@ def main():
     for folder in (BUILD / "pyi", BUILD / "Source", DIST):
         shutil.rmtree(folder, ignore_errors=True)
     stp_ico = ROOT / "res/icons/stp-dashboard/stp.ico"
+    run(sys.executable, "packaging/fetch_binaries.py")
     run(sys.executable, "packaging/gather_licenses.py")
     run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", BUILD / "pyi" / "dist",
         "--workpath", BUILD / "pyi" / "work", "packaging/stp_dashboard.spec")

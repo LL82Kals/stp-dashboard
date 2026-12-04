@@ -8,3 +8,4 @@ log.log
 config.yaml
 status.txt
 res/stp_source/
+external/LibreHardwareService/*.msi

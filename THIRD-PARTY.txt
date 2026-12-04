@@ -17,6 +17,8 @@ LibreHardwareMonitorLib 0.9.5 (lecture des capteurs) - MPL-2.0 - https://github.
 HidSharp 2.6.4 - Apache-2.0 - Copyright 2010-2025 James F. Bellinger - https://www.zer7.com/software/hidsharp
 BlackSharp.Core 1.0.7, DiskInfoToolkit 1.1.1, RAMSPDToolkit-NDD 1.4.2 (Florian K.) - MPL-2.0 - https://github.com/LibreHardwareMonitor
 System.Buffers, System.Memory, System.Numerics.Vectors, System.Runtime.CompilerServices.Unsafe - MIT - Microsoft
+LibreHardwareService 0.3.4 (service Windows installe par l'installeur, avec LibreHardwareMonitorLib 0.9.6 et .NET ;
+  sources dans le dossier Source) - MPL-2.0 - Copyright 2022 Emerson Pinter - https://github.com/epinter/LibreHardwareService
 PawnIO 2.0.1 (installateur ; sources PawnIO 2.0.0 et PawnIO.Setup 2.0.1 ; pilote d'acces aux capteurs du processeur, installe automatiquement s'il manque) - GPL-2.0 - Copyright 2025 namazso - https://pawnio.eu
 Python 3.14 (interpreteur) et Tcl/Tk (fenetres) - PSF License / licence Tcl/Tk (BSD) - https://www.python.org
 Environnement d'execution Microsoft Visual C++ (vcruntime140.dll, fourni avec Python) - Microsoft

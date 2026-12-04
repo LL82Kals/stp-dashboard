@@ -176,7 +176,7 @@ class Cpu(sensors.Cpu):
 
     @staticmethod
     def temperature() -> float:
-        # releve de la tache « STP Dashboard Capteurs » (installation) ; sinon lecture directe
+        # memoire partagee du service LibreHardwareService (installation) ; sinon lecture directe
         shared = stp_cpu_sensor.read_shared()
         if not math.isnan(shared):
             return shared

@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 STP Dashboard authors. This program comes with ABSOLUTELY NO WARRANTY; see LICENSE.
-# Temperature du processeur : machines simulees (compte standard, sans PawnIO, processeur non pris en charge...).
-# Aucune tache n'est creee, aucun pilote n'est installe, aucun ecran n'est utilise.
+# Temperature du processeur : memoire partagee de LibreHardwareService simulee (aucun service ni pilote installe).
 # Usage : .venv\Scripts\python tests\stp\test_capteurs.py [planche.png]
+import ctypes
 import json
 import math
+import mmap
 import os
+import struct
 import sys
 import tempfile
 import time
@@ -15,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TMP = Path(tempfile.mkdtemp(prefix="stpdash_capteurs_"))
 os.environ["STPDASH_DATA"] = str(TMP / "profil")
-os.environ["STPDASH_SENSOR_DIR"] = str(TMP / "releve")
+os.environ["STPDASH_SENSOR_MAP"] = f"Local\\stpdash_test_{os.getpid()}"
 os.environ["STPDASH_INSTANCE"] = "test"
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
@@ -37,22 +39,37 @@ def check(name, ok, detail=""):
     print(("OK     " if ok else "ECHEC  ") + name + (f"  [{detail}]" if detail else ""), flush=True)
 
 
-class Probe:
-    def __init__(self, name, sensors=(), error=None):
-        self.name, self.sensors, self.error, self.resets = name, list(sensors), error, 0
+class Service:
+    """Imite l'ecriture du service : en-tete de MemoryMappedSensors.cs puis objets JSON separes par un octet nul."""
 
-    def read(self):
-        if self.error:
-            raise self.error
-        return self.name, self.sensors
+    def __init__(self):
+        self.memory = None
 
-    def reset(self):
-        self.resets += 1
+    def write(self, cpu_name, temperatures, age=0, raw=None):
+        items = [{"hardwareType": "GpuNvidia", "hardwareName": "GPU", "sensorType": "Temperature", "name": "GPU Core", "value": 40}]
+        if cpu_name:
+            items.append({"hardwareType": "Cpu", "hardwareName": cpu_name, "sensorType": "Load", "name": "CPU Total", "value": 12})
+        items += [{"hardwareType": "Cpu", "hardwareName": cpu_name, "sensorType": "Temperature", "name": n, "value": v}
+                  for n, v in temperatures]
+        data = raw if raw is not None else b"".join(json.dumps(i, separators=(",", ":")).encode() + b"\0" for i in items)
+        index = b"x" * 37
+        start = 16 + 24
+        offset = start + len(index) + 4
+        self.memory = self.memory or mmap.mmap(-1, 65536, tagname=cpu.map_name())
+        self.memory[0:16] = struct.pack("<iiq", 12, 1000, int(time.time() - age))
+        self.memory[16:36] = struct.pack("<iiiii", len(index), start, 2, len(data), offset)
+        self.memory[start:start + len(index)] = index
+        self.memory[offset:offset + len(data)] = data
+
+    def stop(self):
+        if self.memory:
+            self.memory.close()
+        self.memory = None
 
 
-def sample(probe, admin=True, driver=True):
-    cpu.run(once=True, probe=probe, admin=admin, driver=driver)
-    return json.loads((cpu.shared_dir() / "cpu.json").read_text(encoding="utf-8")), cpu.read_shared()
+def sample(driver=True):
+    cpu._cache[:] = 0.0, nan
+    return cpu.probe(driver=driver), cpu.read_shared()
 
 
 # --- detection automatique, quel que soit le processeur
@@ -67,63 +84,61 @@ for name, (sensors, expected) in CASES.items():
     got = cpu.pick_temperature(sensors)
     check(f"processeur {name}", got == expected, got)
 
-# --- compte standard : le releve systeme fournit la valeur, l'affichage sans droits la lit
-data, value = sample(Probe("AMD", CASES["AMD Ryzen"][0]))
-check("compte standard : temperature lue dans le releve systeme", data["status"] == "ok" and value == 61, value)
-(cpu.shared_dir() / "cpu.json").write_text(json.dumps({"time": time.time() - 60, "cpu_temp": 61}), encoding="utf-8")
-check("releve arrete depuis 60 s : N/D", math.isnan(cpu.read_shared()))
-(cpu.shared_dir() / "cpu.json").write_text("{abime", encoding="utf-8")
-check("releve abime : N/D", math.isnan(cpu.read_shared()))
-(cpu.shared_dir() / "cpu.json").unlink()
-check("releve absent : N/D", math.isnan(cpu.read_shared()))
-
-# --- pannes simulees
-for name, probe, options, status in (
-        ("sans PawnIO", Probe("AMD", [("Core (Tctl/Tdie)", None)]), {"driver": False}, "pilote"),
-        ("releve sans droits", Probe("AMD", [("Core (Tctl/Tdie)", 0.0)]), {"admin": False}, "droits"),
-        ("processeur non pris en charge", Probe("CPU futur"), {}, "capteur"),
-        ("processeur non reconnu", Probe(""), {}, "processeur"),
-        ("composant bloque", Probe("", error=OSError("DLL bloquee")), {}, "erreur")):
-    data, value = sample(probe, **options)
-    check(f"{name} : N/D, raison notee", data["status"] == status and data["cpu_temp"] is None and math.isnan(value),
-          data["status"])
-log = (cpu.shared_dir() / "capteurs.log").read_text(encoding="utf-8")
-check("journal de diagnostic lisible", "PawnIO" in log and "DLL bloquee" in log)
-probe, retry = Probe("CPU futur"), cpu.RETRY
-cpu.RETRY = 0.02
-cpu.run(probe=probe, admin=True, driver=True, period=0.03, cycles=4)
-cpu.RETRY = retry
-check("sans temperature : materiel redetecte periodiquement", probe.resets >= 1, probe.resets)
+# --- service present, absent, fige, abime
+service = Service()
+result, value = sample()
+check("service absent : --", result["status"] == "service" and math.isnan(value), result["status"])
+service.write("AMD Ryzen", CASES["AMD Ryzen"][0])
+result, value = sample()
+check("memoire partagee : temperature du processeur lue (pas celle du GPU)",
+      result["status"] == "ok" and value == 61 and result["cpu"] == "AMD Ryzen", (result["status"], value))
+service.write("Intel Core", CASES["Intel"][0])
+check("memoire partagee : processeur Intel", sample()[1] == 59)
+service.write("AMD Ryzen", CASES["AMD Ryzen"][0], age=60)
+result, value = sample()
+check("service fige depuis 60 s : --", result["status"] == "perime" and math.isnan(value), result["status"])
+for name, arguments, driver, status in (
+        ("sans PawnIO", ("AMD", [("Core (Tctl/Tdie)", 0.0)]), False, "pilote"),
+        ("aucun capteur de temperature", ("CPU futur", []), True, "capteur"),
+        ("aucun processeur", ("", []), True, "processeur")):
+    service.write(*arguments)
+    result, value = sample(driver)
+    check(f"{name} : --, raison notee", result["status"] == status and math.isnan(value), result["status"])
+service.write("AMD", [], raw=b'{"hardwareType":"Cpu" abime\0\xff\xfe\0')
+result, value = sample()
+check("donnees abimees : -- sans plantage", math.isnan(value), result["status"])
+service.memory[0:4] = struct.pack("<i", -5)
+result, value = sample()
+check("en-tete inattendu : -- sans plantage", result["status"] == "erreur" and math.isnan(value), result["error"])
+log = cpu.log_path().read_text(encoding="utf-8")
+check("journal de diagnostic lisible", "absent" in log and "temperature lue" in log)
 
 # --- integration reelle du module d'affichage (ce PC, sans droits administrateur)
 from library.sensors import sensors_librehardwaremonitor as engine
 
-sample(Probe("AMD", [("Core (Tctl/Tdie)", 73.0)]))
-check("affichage reel : prend la valeur du releve", engine.Cpu.temperature() == 73)
-(cpu.shared_dir() / "cpu.json").unlink()
+service.write("AMD", [("Core (Tctl/Tdie)", 73.0)])
+cpu._cache[:] = 0.0, nan
+check("affichage reel : prend la valeur du service", engine.Cpu.temperature() == 73)
+service.stop()
+cpu._cache[:] = 0.0, nan
 direct = engine.Cpu.temperature()
-if not cpu.is_admin():
-    check("affichage reel sans droits ni releve : illisible, sans plantage", math.isnan(direct), direct)
+if not ctypes.windll.shell32.IsUserAnAdmin():
+    check("affichage reel sans droits ni service : illisible, sans plantage", math.isnan(direct), direct)
 
-# --- taches planifiees (definitions seulement)
+# --- tache planifiee et installeur
 exe = r"C:\Program Files\STP Dashboard\STPDashboard.exe"
 display = stp_launcher.task_xml(True, exe)
-sensors = stp_launcher.task_xml(False, exe, stp_launcher.SENSOR_XML)
-for text in (display, sensors):
-    xml.dom.minidom.parseString(text.replace('encoding="UTF-16"', ""))
+xml.dom.minidom.parseString(display.replace('encoding="UTF-16"', ""))
 check("affichage : droits ordinaires, tout utilisateur", "LeastPrivilege" in display and "S-1-5-32-545" in display)
-check("capteurs : compte systeme au demarrage", "S-1-5-18" in sensors and "<BootTrigger/>" in sensors
-      and "--sensors" in sensors)
 iss = (ROOT / "packaging/stp_dashboard.iss").read_text(encoding="utf-8")
 check("installeur : administrateur impose, dossier protege", "PrivilegesRequired=admin" in iss
       and "OverridesAllowed" not in iss and "DisableDirPage=yes" in iss)
-check("installeur : pilote installe en silence, sans case a cocher",
-      "-install -silent" in iss and 'Name: "pawnio"' not in iss)
+check("installeur : pilote et service installes en silence, sans case a cocher",
+      "-install -silent" in iss and "LibreHardwareService.msi" in iss and 'Name: "pawnio"' not in iss)
 built = ROOT / "build/pyi/dist/STPDashboard"
 if built.exists():
-    check("installeur : chemin du pilote present dans le programme construit",
-          r"{app}\_internal\external\PawnIO\PawnIO_setup.exe" in iss
-          and (built / "_internal/external/PawnIO/PawnIO_setup.exe").is_file())
+    for relative in ("PawnIO/PawnIO_setup.exe", "LibreHardwareService/LibreHardwareService.msi"):
+        check(f"programme construit : {relative}", (built / "_internal/external" / relative).is_file())
 
 
 # --- rendu des 21 configurations quand le processeur est illisible
@@ -150,7 +165,7 @@ class Lcd:
 tiles, failed = [], []
 values = screens.read_values(Sensors)
 values["date_short"] = "LUN. 1 DEC"
-check("mesure illisible : « N/D » sans unite", screens.clean(f"{values['ct']}°C · {values['ct']}°") == "N/D · N/D")
+check("mesure illisible : « -- » sans unite", screens.clean(f"{values['ct']}°C · {values['ct']}°") == "-- · --")
 for n, (label, build, _) in screens.SCREENS.items():
     try:
         image = Image.open(ROOT / f"res/themes/STP9_{n}/background.png").convert("RGB")

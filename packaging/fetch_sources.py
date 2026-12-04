@@ -17,6 +17,7 @@ NAMES = ["babel", "certifi", "cffi", "charset-normalizer", "clr_loader", "GPUtil
 EXTRA = {  # pas de paquet source sur PyPI, ou composant non Python
     "pywin32-312.tar.gz": "https://github.com/mhammond/pywin32/archive/refs/tags/b312.tar.gz",
     "LibreHardwareMonitor-30395c4.tar.gz": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/archive/30395c48a7f912894a7c392db8c11e1b97859658.tar.gz",
+    "LibreHardwareService-0.3.4.tar.gz": "https://github.com/epinter/LibreHardwareService/archive/refs/tags/v0.3.4.tar.gz",
     "PawnIO-2.0.0.tar.gz": "https://github.com/namazso/PawnIO/archive/refs/tags/2.0.0.tar.gz",
     "PawnIO.Setup-2.0.1.tar.gz": "https://github.com/namazso/PawnIO.Setup/archive/refs/tags/2.0.1.tar.gz",
     "Python-3.14.10.tgz": "https://www.python.org/ftp/python/3.14.10/Python-3.14.10.tgz",

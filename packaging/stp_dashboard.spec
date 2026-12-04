@@ -3,7 +3,7 @@
 from pathlib import Path
 
 ROOT = Path(SPECPATH).parent
-VERSION = "1.0.0.2"
+VERSION = "1.0.0.3"
 datas = []
 
 
@@ -28,6 +28,8 @@ for name in ("LibreHardwareMonitorLib", "HidSharp", "BlackSharp.Core", "DiskInfo
              "System.Buffers", "System.Memory", "System.Numerics.Vectors", "System.Runtime.CompilerServices.Unsafe"):
     add(lhm / f"{name}.dll", "external/LibreHardwareMonitor")
 add(lhm / "LICENSE", "external/LibreHardwareMonitor")
+for name in ("LibreHardwareService.msi", "LICENSE.txt"):
+    add(ROOT / "external/LibreHardwareService" / name, "external/LibreHardwareService")
 add(ROOT / "external/PawnIO/PawnIO_setup.exe", "external/PawnIO")
 add(ROOT / "external/PawnIO/LICENSE", "external/PawnIO")
 add(ROOT / "packaging/config.default.yaml", "packaging")
