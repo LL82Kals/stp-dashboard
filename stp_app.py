@@ -197,7 +197,12 @@ class App:
         ensure_screen_running()
         self.window.after(1500, self.watch_screen)
         if stp_paths.FROZEN:  # depuis les sources, la mise a jour passe par git
-            self.look_for_update()
+            wanted = tkinter.BooleanVar(value=stp_update.enabled())
+            tkinter.Checkbutton(self.window, text="Rechercher les nouvelles versions (sur GitHub)", variable=wanted,
+                                command=lambda: stp_update.set_enabled(wanted.get()), bg=BG, fg=FG, selectcolor=BG,
+                                activebackground=BG, activeforeground=FG).pack(before=bottom)
+            if wanted.get():
+                self.look_for_update()
 
     def background(self, work, done):
         """Execute work hors de la fenetre, puis done(resultat, erreur) dans la fenetre."""

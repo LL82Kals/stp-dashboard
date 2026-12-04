@@ -4,14 +4,24 @@ Affichage de l'état d'un PC Windows (processeur, carte graphique, températures
 **Turing Smart Screen 3,5" (révision A)** : 21 configurations (10 fixes, 11 animées), changement à chaud,
 détection automatique de l'écran, reconnexion après débranchement ou veille.
 
-Version : **1.0.0-beta.2** · Windows 10 (1809) / 11, 64 bits · Interface en français.
+Version : **1.0.0-beta.3** · Windows 10 (1809) / 11, 64 bits · Interface en français.
 
 ## Température du processeur
 
 Rien à faire pour l'utilisateur : l'installeur (une seule autorisation administrateur) installe le pilote PawnIO
-s'il manque et crée la tâche « STP Dashboard Capteurs » (compte système). L'affichage tourne ensuite avec les
-droits ordinaires. Une mesure illisible affiche « N/D » ; diagnostic dans `data\capteurs.log` du dossier installé.
-Notice d'installation : [packaging/LISEZMOI.txt](packaging/LISEZMOI.txt).
+s'il manque et le service Windows [LibreHardwareService](https://github.com/epinter/LibreHardwareService).
+L'affichage tourne ensuite avec les droits ordinaires. Une mesure illisible affiche « -- » ; diagnostic dans
+`%LOCALAPPDATA%\STP Dashboard\capteurs.log`. Notice d'installation : [packaging/LISEZMOI.txt](packaging/LISEZMOI.txt).
+
+## Mises à jour, désinstallation, confidentialité
+
+Le logiciel prévient quand une nouvelle version est publiée et l'installe en un clic. Un nouvel installeur remplace
+l'ancienne version en gardant les réglages. Désinstallation : Paramètres Windows > Applications installées.
+Confidentialité (et ce que l'installeur ajoute à Windows) : [PRIVACY.txt](PRIVACY.txt).
+
+## Code signing policy
+
+Voir [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## Licence
 

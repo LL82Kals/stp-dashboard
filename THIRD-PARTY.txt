@@ -1,7 +1,7 @@
 STP DASHBOARD - COMPOSANTS TIERS ET LICENCES
 ============================================
 
-STP Dashboard 1.0.0-beta.2 est un logiciel libre, distribue sous GNU GPL version 3 ou ulterieure (fichier LICENSE).
+STP Dashboard 1.0.0-beta.3 est un logiciel libre, distribue sous GNU GPL version 3 ou ulterieure (fichier LICENSE).
 Il est une version modifiee de « turing-smart-screen-python » 3.9.7 :
   Copyright (C) 2021 Matthieu Houdebine (mathoudebine), Rollbacke, Ebag333, w1ld3r, Charles Ferguson (gerph),
   Russ Nelson (RussNelson) et les contributeurs - GPL-3.0-or-later - https://github.com/mathoudebine/turing-smart-screen-python

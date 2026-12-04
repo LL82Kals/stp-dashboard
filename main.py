@@ -116,7 +116,7 @@ def watch_updates():
     time.sleep(60)
     while True:
         try:
-            update = stp_update.check(stp_paths.VERSION)
+            update = stp_update.check(stp_paths.VERSION) if stp_update.enabled() else None
             if update and update["version"] != update_found.get("version"):
                 update_found.update(update)
                 logger.info("Update available: %s" % update["version"])

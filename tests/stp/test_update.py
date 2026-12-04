@@ -58,5 +58,14 @@ for name, body in (("modifie", BODY[:-1] + b"X"), ("coupe", BODY[:100]), ("trop 
     except ValueError:
         check(f"fichier {name} : refuse, rien laisse", not list(folder.iterdir()))
 
+import os
+os.environ["STPDASH_DATA"] = str(folder / "profil")
+from library import stp_paths  # noqa: E402,F401
+check("recherche active par defaut", u.enabled())
+u.set_enabled(False)
+check("recherche desactivable", not u.enabled())
+u.set_enabled(True)
+check("recherche reactivable", u.enabled())
+
 print(f"\n{sum(results)}/{len(results)} tests reussis")
 sys.exit(0 if all(results) else 1)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OWN = {"README.md", ".gitignore", "README.upstream.md"}
-NEW = ("library", "packaging", "tests/stp", "tools", "external/LibreHardwareService", ".github/workflows/stp-build.yml", "CODE_SIGNING.md")
+NEW = ("library", "packaging", "tests/stp", "tools", "external/LibreHardwareService", ".github/workflows/stp-build.yml", "CODE_SIGNING.md", "PRIVACY.txt")
 SKIP = {".pyc", ".msi", ".log", ".bak"}
 
 

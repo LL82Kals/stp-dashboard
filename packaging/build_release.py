@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 STP Dashboard authors. This program comes with ABSOLUTELY NO WARRANTY; see LICENSE.
 # Construit la version distribuable : programme autonome (PyInstaller), archive du code source, installeur (Inno Setup).
-# Usage : .venv\Scripts\python packaging\build_release.py
+# Usage : .venv\Scripts\python packaging\build_release.py [--program | --installer]
+#   --program : programme seul ; --installer : installeur seul (permet de signer le programme entre les deux)
 import os
 import shutil
 import subprocess
@@ -45,7 +46,7 @@ def source_zip():
     return target
 
 
-def main():
+def build_program():
     for folder in (BUILD / "pyi", BUILD / "Source", DIST):
         shutil.rmtree(folder, ignore_errors=True)
     stp_ico = ROOT / "res/icons/stp-dashboard/stp.ico"
@@ -58,7 +59,7 @@ def main():
     internal = program / "_internal"
     shutil.copyfile(internal / "res/icons/stp-dashboard/8 Maximum.ico", internal / "res/icons/stp-dashboard/stp.ico")
     (internal / "res/icons/stp-dashboard/8 Maximum.ico").unlink()
-    for name in ("LICENSE", "THIRD-PARTY.txt", "README-STP.txt"):  # a cote de l'exe, lisibles par l'utilisateur
+    for name in ("LICENSE", "THIRD-PARTY.txt", "README-STP.txt", "PRIVACY.txt"):  # a cote de l'exe, lisibles par l'utilisateur
         shutil.copyfile(ROOT / name, program / name)
     shutil.copytree(ROOT / "licenses", program / "licenses", dirs_exist_ok=True)
     source_zip()
@@ -67,9 +68,19 @@ def main():
     if third.exists():
         shutil.copytree(third, sources / "third_party", dirs_exist_ok=True)
     shutil.copyfile(ROOT / "README-STP.txt", sources / "LISEZMOI.txt")
+
+
+def build_installer():
     DIST.mkdir(exist_ok=True)
     run(ISCC, f"/DAppVersion={VERSION}", f"/O{DIST}", "packaging/stp_dashboard.iss")
     print("Termine :", *DIST.glob("*.exe"))
+
+
+def main():
+    if "--installer" not in sys.argv:
+        build_program()
+    if "--program" not in sys.argv:
+        build_installer()
 
 
 if __name__ == "__main__":

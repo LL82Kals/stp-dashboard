@@ -31,6 +31,7 @@ SetupIconFile=..\res\icons\stp-dashboard\choix\8 Maximum.ico
 UninstallDisplayIcon={app}\{#Exe}
 UninstallDisplayName={#AppName}
 LicenseFile=..\LICENSE
+InfoBeforeFile=..\PRIVACY.txt
 InfoAfterFile=..\README-STP.txt
 Compression=lzma2/ultra
 SolidCompression=yes
@@ -45,6 +46,8 @@ UsePreviousAppDir=no
 CloseApplications=no
 VersionInfoVersion=1.0.0.3
 VersionInfoDescription={#AppName}
+VersionInfoProductName=STP Dashboard
+VersionInfoProductTextVersion={#AppVersion}
 DisableWelcomePage=no
 
 [Languages]

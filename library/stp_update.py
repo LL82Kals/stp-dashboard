@@ -62,6 +62,22 @@ def newest(releases, current: str):
     return best
 
 
+def _switch() -> Path:
+    from library import stp_paths
+    return stp_paths.DATA / "pas_de_recherche_maj"
+
+
+def enabled() -> bool:
+    return not _switch().exists()
+
+
+def set_enabled(value: bool):
+    if value:
+        _switch().unlink(missing_ok=True)
+    else:
+        _switch().touch()
+
+
 def check(current: str, fetch=fetch_releases):
     """Renvoie la mise a jour disponible ou None. Leve une exception si GitHub est injoignable."""
     return newest(fetch(), current)

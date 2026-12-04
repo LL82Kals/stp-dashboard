@@ -7,7 +7,7 @@ L'icone pres de l'horloge permet de rouvrir les reglages ou de quitter. L'ecran 
 
 Si l'ecran est absent : un message s'affiche pres de l'horloge ; branchez-le, tout reprend tout seul.
 Temperature du processeur : rien a faire. L'installeur (qui demande une seule fois l'autorisation administrateur)
-installe le lecteur de capteurs et cree la tache « STP Dashboard Capteurs » ; le programme s'utilise ensuite avec un
+installe le lecteur de capteurs et le service LibreHardwareService ; le programme s'utilise ensuite avec un
 compte ordinaire. Si une mesure est illisible sur votre PC, « -- » s'affiche (diagnostic : menu Demarrer,
 « STP Dashboard - Diagnostic capteurs »).
 Reglages et journal : %LOCALAPPDATA%\STP Dashboard (config.yaml, log.log).

@@ -1,0 +1,23 @@
+CONFIDENTIALITE - STP Dashboard
+
+STP Dashboard ne collecte, n'enregistre a distance et ne vend aucune donnee personnelle. Pas de compte,
+pas de statistiques d'usage, pas de rapport d'erreur automatique.
+
+Seule connexion a Internet : la recherche de mise a jour. Une minute apres le lancement, a l'ouverture de la
+fenetre de reglages, puis une fois par jour, le logiciel lit la liste des versions publiees sur GitHub
+(api.github.com). Si vous cliquez sur « Installer », il telecharge l'installeur depuis github.com. GitHub recoit
+alors, comme pour toute visite, votre adresse IP et le nom « STP-Dashboard ».
+Politique de GitHub : https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
+Pour la desactiver : decochez « Rechercher les nouvelles versions » dans la fenetre de reglages.
+
+Les reglages et journaux restent sur votre PC (%LOCALAPPDATA%\STP Dashboard).
+
+CE QUE L'INSTALLEUR AJOUTE A WINDOWS (autorisation administrateur demandee)
+- le pilote PawnIO, s'il manque (lecture des capteurs du processeur) ;
+- le service Windows LibreHardwareService : il lit les capteurs du PC avec les droits systeme et les rend
+  lisibles par les programmes de ce PC, sans rien envoyer sur le reseau ;
+- la tache planifiee « STP Dashboard » (lancement du logiciel).
+
+DESINSTALLATION : Parametres Windows > Applications > Applications installees > STP Dashboard > Desinstaller.
+Le logiciel, sa tache, ses reglages et le service des capteurs (s'il a ete ajoute par cet installeur) sont retires.
+Le pilote PawnIO, utilisable par d'autres logiciels, reste : il se desinstalle de la meme facon, sous « PawnIO ».

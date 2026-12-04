@@ -33,7 +33,7 @@ for name in ("LibreHardwareService.msi", "LICENSE.txt"):
 add(ROOT / "external/PawnIO/PawnIO_setup.exe", "external/PawnIO")
 add(ROOT / "external/PawnIO/LICENSE", "external/PawnIO")
 add(ROOT / "packaging/config.default.yaml", "packaging")
-for name in ("LICENSE", "THIRD-PARTY.txt", "README-STP.txt"):
+for name in ("LICENSE", "THIRD-PARTY.txt", "README-STP.txt", "PRIVACY.txt"):
     add(ROOT / name, ".")
 add(ROOT / "licenses", "licenses")
 
