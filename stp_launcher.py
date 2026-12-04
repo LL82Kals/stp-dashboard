@@ -5,6 +5,7 @@
 #   --engine : affichage sur l'ecran        --about : a propos
 #   --stop : arrete proprement l'affichage
 #   --check-update : 0 si GitHub Releases repond (essais), resultat dans update.txt du dossier des reglages
+#   --check-sensors : releve des capteurs ecrit dans sensors.txt du dossier des reglages (diagnostic, essais)
 #   --register-task [--logon] / --unregister-task : taches planifiees (droits administrateur), utilisees par l'installeur
 import ctypes
 import os
@@ -100,6 +101,16 @@ def check_update() -> int:
     return code
 
 
+def check_sensors() -> int:
+    from library import stp_cpu_sensor, stp_paths
+    result = stp_cpu_sensor.probe()
+    values = {"status": result["status"], "admin": int(ctypes.windll.shell32.IsUserAnAdmin() != 0),
+              "cpu": result["cpu"], "temperature": result["temperature"], "error": result["error"]}
+    text = "".join(f"{key}={value}\n" for key, value in values.items())
+    (stp_paths.DATA / "sensors.txt").write_text(text, encoding="utf-8")
+    return 0
+
+
 def dispatch(arguments) -> int:
     action = arguments[0] if arguments else "--settings"
     if action == "--engine":
@@ -112,6 +123,8 @@ def dispatch(arguments) -> int:
         stop_engine()
     elif action == "--check-update":
         return check_update()
+    elif action == "--check-sensors":
+        return check_sensors()
     elif action == "--register-task":
         return register_task("--logon" in arguments)
     elif action == "--unregister-task":
