@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import tkinter
 from pathlib import Path
@@ -22,7 +23,7 @@ from win32com.client import Dispatch
 from win32com.propsys import propsys, pscon
 from win32com.shell import shell, shellcon
 
-from library import stp_paths
+from library import stp_paths, stp_update
 from library.stp_status import MESSAGES, read_status
 
 ROOT = stp_paths.RES
@@ -195,6 +196,65 @@ class App:
         tkinter.Button(bottom, text="À propos", command=lambda: about(self.window), bg=BG, fg=FG).pack(side="right")
         ensure_screen_running()
         self.window.after(1500, self.watch_screen)
+        if stp_paths.FROZEN:  # depuis les sources, la mise a jour passe par git
+            self.look_for_update()
+
+    def background(self, work, done):
+        """Execute work hors de la fenetre, puis done(resultat, erreur) dans la fenetre."""
+        outcome = []
+
+        def run():
+            try:
+                outcome.append((work(), None))
+            except Exception as e:
+                outcome.append((None, e))
+
+        def wait():
+            if outcome:
+                done(*outcome[0])
+            else:
+                self.window.after(200, wait)
+
+        threading.Thread(target=run, daemon=True).start()
+        wait()
+
+    def look_for_update(self):
+        self.background(lambda: stp_update.check(stp_paths.VERSION), self.offer_update)
+
+    def offer_update(self, update, error):
+        if not update:  # a jour, ou GitHub injoignable : on ne derange pas
+            return
+        bar = tkinter.Frame(self.window, bg="#3a2a55")
+        bar.pack(fill="x", side="top", before=self.window.pack_slaves()[0])
+        text = tkinter.Label(bar, text=f"Nouvelle version {update['version']} disponible.", bg="#3a2a55", fg=FG,
+                             font=("Segoe UI", 11, "bold"))
+        text.pack(side="left", padx=12, pady=6)
+        button = tkinter.Button(bar, text="Installer", bg=ACCENT, fg="#001018", font=("Segoe UI", 10, "bold"), padx=14)
+        button.pack(side="right", padx=12, pady=6)
+        share = [0.0]
+
+        def follow():
+            if str(button["state"]) == "disabled" and share[0] < 1:
+                text.config(text=f"Téléchargement de la version {update['version']} : {int(share[0] * 100)} %")
+                self.window.after(300, follow)
+
+        def finished(installer, error):
+            button.config(state="normal")
+            if error:
+                text.config(text="Téléchargement impossible. Réessayez plus tard.")
+                messagebox.showerror(TASK, f"Mise à jour non téléchargée : {error}")
+            elif stp_update.install(installer):
+                text.config(text="Installation en cours : STP Dashboard va se relancer.")
+                button.config(state="disabled")
+            else:
+                text.config(text="Installation annulée.")
+
+        def start():
+            button.config(state="disabled")
+            follow()
+            self.background(lambda: stp_update.download(update, progress=lambda s: share.__setitem__(0, s)), finished)
+
+        button.config(command=start)
 
     def watch_screen(self):
         if engine_running():

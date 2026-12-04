@@ -4,6 +4,7 @@
 #   (sans option) / --settings : fenetre de reglages (lance aussi l'affichage)
 #   --engine : affichage sur l'ecran        --about : a propos
 #   --stop : arrete proprement l'affichage
+#   --check-update : 0 si GitHub Releases repond (essais), resultat dans update.txt du dossier des reglages
 #   --register-task [--logon] / --unregister-task : taches planifiees (droits administrateur), utilisees par l'installeur
 import ctypes
 import os
@@ -88,6 +89,17 @@ def stop_engine():
                        capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
+def check_update() -> int:
+    from library import stp_paths, stp_update
+    try:
+        update = stp_update.check(stp_paths.VERSION)
+        text, code = f"ok {update['version'] if update else 'a jour'}", 0
+    except Exception as e:
+        text, code = f"erreur {type(e).__name__} : {e}", 1
+    (stp_paths.DATA / "update.txt").write_text(text, encoding="utf-8")
+    return code
+
+
 def dispatch(arguments) -> int:
     action = arguments[0] if arguments else "--settings"
     if action == "--engine":
@@ -98,6 +110,8 @@ def dispatch(arguments) -> int:
         stp_app.about()
     elif action == "--stop":
         stop_engine()
+    elif action == "--check-update":
+        return check_update()
     elif action == "--register-task":
         return register_task("--logon" in arguments)
     elif action == "--unregister-task":

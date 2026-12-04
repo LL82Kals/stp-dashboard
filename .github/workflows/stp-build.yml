@@ -31,6 +31,8 @@ jobs:
           New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs" | Out-Null
           New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\Programs\Inno Setup 6" -Target "${env:ProgramFiles(x86)}\Inno Setup 6" | Out-Null
           python -m pip install -r packaging/requirements-build.txt
+      - name: Essais de la mise a jour
+        run: python tests/stp/test_update.py
       - name: Installeur
         run: python packaging/build_release.py
       - name: Ancien installeur (beta 2)

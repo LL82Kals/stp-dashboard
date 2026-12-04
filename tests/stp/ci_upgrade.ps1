@@ -47,6 +47,20 @@ Start-Sleep 5
 Test-Step 'reinstallation de la meme version' ($code -in 0, 3010 -and (Test-Path "$data\temoin.txt")) "(code $code)"
 Test-Step 'service toujours en marche' ((Get-Service LibreHardwareService).Status -eq 'Running')
 
+# mise a jour demandee depuis le logiciel : memes options que le bouton « Installer »
+Get-Process STPDashboard -ErrorAction SilentlyContinue | Stop-Process -Force
+$arguments = (python -c "import sys; sys.path.insert(0, '.'); from library import stp_update as u; print(u.INSTALL_ARGUMENTS)")
+$p = Start-Process $New -ArgumentList "$arguments /LOG=`"$logs\mise-a-jour.log`"" -PassThru
+$done = $p.WaitForExit(600000)
+Start-Sleep 20
+Test-Step 'mise a jour silencieuse' ($done -and $p.ExitCode -in 0, 3010) "(code $($p.ExitCode))"
+Test-Step 'logiciel relance apres la mise a jour' ([bool](Get-Process STPDashboard -ErrorAction SilentlyContinue))
+Test-Step 'lancement avec Windows conserve' ([bool]((schtasks /query /tn 'STP Dashboard' /xml) -match 'LogonTrigger'))
+Test-Step 'reglages conserves apres la mise a jour' (Test-Path "$data\temoin.txt")
+$p = Start-Process "$app\STPDashboard.exe" -ArgumentList '--check-update' -PassThru
+$p.WaitForExit(60000) | Out-Null
+Test-Step 'le programme installe interroge GitHub Releases' ($p.ExitCode -eq 0) "($(Get-Content "$data\update.txt" -ErrorAction SilentlyContinue))"
+
 if (Test-Path tests\stp\ci_runtime.ps1) { & tests\stp\ci_runtime.ps1; $script:failed += $LASTEXITCODE }
 
 $p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru

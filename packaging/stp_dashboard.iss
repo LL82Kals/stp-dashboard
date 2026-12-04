@@ -69,6 +69,8 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#Exe}"; WorkingDir: "{app}";
 ; ancienne installation « pour moi seul » : retire son lancement au demarrage
 Filename: "{sys}\reg.exe"; Parameters: "delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v ""{#AppName}"" /f"; Flags: runhidden runasoriginaluser
 Filename: "{app}\{#Exe}"; Description: "Lancer {#AppName}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; mise à jour demandée depuis le logiciel : il se relance seul
+Filename: "{app}\{#Exe}"; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [UninstallRun]
 Filename: "{app}\{#Exe}"; Parameters: "--stop"; Flags: runhidden waituntilterminated; RunOnceId: "StopEngine"
@@ -87,6 +89,16 @@ const
 
 var
   RebootNeeded: Boolean;
+
+function IsUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/UPDATE') = 0 then
+      Result := True;
+end;
 
 function PawnIOInstalled: Boolean;
 begin

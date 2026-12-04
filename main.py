@@ -36,6 +36,8 @@ import subprocess
 import sys
 import time
 
+import threading
+
 import pystray
 import win32api
 import win32con
@@ -46,6 +48,7 @@ from PIL import Image
 
 from library import stp_paths
 from library.log import logger
+from library import stp_update
 from library.stp_status import MESSAGES, listeners
 
 MUTEX_NAME = "Local\\STPDashboardEngine" + os.environ.get("STPDASH_INSTANCE", "")
@@ -105,6 +108,27 @@ def on_window_message(hwnd, msg, wparam, lparam):
     clean_stop()
 
 
+update_found = {}
+
+
+def watch_updates():
+    """Une minute apres le lancement puis une fois par jour : previent pres de l'horloge d'une nouvelle version."""
+    time.sleep(60)
+    while True:
+        try:
+            update = stp_update.check(stp_paths.VERSION)
+            if update and update["version"] != update_found.get("version"):
+                update_found.update(update)
+                logger.info("Update available: %s" % update["version"])
+                if tray_icon:
+                    tray_icon.update_menu()
+                    tray_icon.notify("Nouvelle version %s : clic droit sur l'icône pour l'installer." % update["version"],
+                                     stp_paths.APP)
+        except Exception as e:
+            logger.info("Update check failed: %s" % e)
+        time.sleep(24 * 3600)
+
+
 def run():
     global display, tray_icon
 
@@ -127,9 +151,13 @@ def run():
             menu=pystray.Menu(
                 pystray.MenuItem('Configuration', lambda *_: open_window("--settings"), default=True),
                 pystray.MenuItem('À propos', lambda *_: open_window("--about")),
+                pystray.MenuItem(lambda _: 'Installer la version %s' % update_found.get('version', ''),
+                                 lambda *_: open_window("--settings"), visible=lambda _: bool(update_found)),
                 pystray.Menu.SEPARATOR,
                 pystray.MenuItem('Quitter', lambda *_: clean_stop())))
         tray_icon.run_detached(setup=lambda icon: setattr(icon, "visible", True))
+        if stp_paths.FROZEN:
+            threading.Thread(target=watch_updates, daemon=True).start()
         time.sleep(0.5)
         listeners.append(on_status)
     except Exception as e:
