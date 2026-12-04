@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
 VERSION = "1.0.0-beta.3"
-ISCC = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe"
+ISCC = Path(os.environ.get("ISCC") or Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe")
 
 
 def run(*command):
@@ -50,6 +50,7 @@ def main():
         shutil.rmtree(folder, ignore_errors=True)
     stp_ico = ROOT / "res/icons/stp-dashboard/stp.ico"
     run(sys.executable, "packaging/fetch_binaries.py")
+    run(sys.executable, "packaging/fetch_sources.py")
     run(sys.executable, "packaging/gather_licenses.py")
     run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", BUILD / "pyi" / "dist",
         "--workpath", BUILD / "pyi" / "work", "packaging/stp_dashboard.spec")

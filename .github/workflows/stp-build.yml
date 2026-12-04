@@ -1,0 +1,51 @@
+# Construit l'installeur depuis le depot, puis l'essaie sur une machine Windows vierge.
+name: STP Dashboard
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 8f7f70c   # 1.0.0-beta.2 : ancienne version pour l'essai de mise a jour
+          fetch-depth: 0
+          path: old
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Outils et dependances
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Programs" | Out-Null
+          New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\Programs\Inno Setup 6" -Target "${env:ProgramFiles(x86)}\Inno Setup 6" | Out-Null
+          python -m pip install -r packaging/requirements-build.txt
+      - name: Installeur
+        run: python packaging/build_release.py
+      - name: Ancien installeur (beta 2)
+        working-directory: old
+        run: python packaging/build_release.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installeur
+          path: dist/*.exe
+          if-no-files-found: error
+      - name: Essais sur machine vierge
+        shell: pwsh
+        run: ./tests/stp/ci_upgrade.ps1 -Old (Get-Item old/dist/*.exe).FullName -New (Get-Item dist/*.exe).FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: journaux
+          path: ci-logs

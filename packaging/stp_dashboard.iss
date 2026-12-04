@@ -7,17 +7,18 @@
 #else
   #define AppName "STP Dashboard"
 #endif
+#ifdef TestBuild
+  #define AppGuid "B6E2C1A4-5D0F-4B7E-9A31-7C2F58D4E9FF"
+#else
+  #define AppGuid "B6E2C1A4-5D0F-4B7E-9A31-7C2F58D4E9A1"
+#endif
 #define Exe "STPDashboard.exe"
 #ifndef OutSuffix
   #define OutSuffix ""
 #endif
 
 [Setup]
-#ifdef TestBuild
-AppId={{B6E2C1A4-5D0F-4B7E-9A31-7C2F58D4E9FF}
-#else
-AppId={{B6E2C1A4-5D0F-4B7E-9A31-7C2F58D4E9A1}
-#endif
+AppId={{{#AppGuid}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -198,13 +199,84 @@ begin
   Result := RebootNeeded;
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+const
+  OldKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1';
+  Settings = '"%LOCALAPPDATA%\{#AppName}"';
+  Saved = '"%LOCALAPPDATA%\{#AppName}.sauvegarde"';
+  SettingsDir = '"%LOCALAPPDATA%\{#AppName}\"';
+  SavedDir = '"%LOCALAPPDATA%\{#AppName}.sauvegarde\"';
+
+{ commande dans le compte demandé : celui de l'installeur (administrateur) ou celui de l'utilisateur }
+function Command(Line: String; AsUser: Boolean): Boolean;
 var
   Code: Integer;
 begin
-  { mise à jour : arrêter l'ancienne version avant de remplacer ses fichiers }
+  if AsUser then
+    Result := ExecAsOriginalUser(ExpandConstant('{cmd}'), '/c ' + Line, '', SW_HIDE, ewWaitUntilTerminated, Code)
+  else
+    Result := Exec(ExpandConstant('{cmd}'), '/c ' + Line, '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := Result and (Code = 0);
+  Log(Line + ' : code ' + IntToStr(Code));
+end;
+
+function SaveSettings(AsUser: Boolean): Boolean;
+begin
+  Result := Command('if exist ' + SettingsDir + ' xcopy ' + Settings + ' ' + SavedDir + ' /e /i /h /y /q', AsUser);
+end;
+
+{ la copie de secours n'est effacée que si la remise en place a réussi }
+procedure RestoreSettings(AsUser: Boolean);
+begin
+  Command('if exist ' + SavedDir + ' xcopy ' + Saved + ' ' + SettingsDir + ' /e /i /h /y /q && rmdir /s /q ' + Saved, AsUser);
+end;
+
+{ désinstalle une version précédente sans question ; False si elle est toujours là }
+function RemoveOld(Root: Integer; AsUser: Boolean): Boolean;
+var
+  Uninstaller: String;
+  Code, Tries: Integer;
+  Started: Boolean;
+begin
+  Result := True;
+  if not RegQueryStringValue(Root, OldKey, 'UninstallString', Uninstaller) then
+    exit;
+  Uninstaller := RemoveQuotes(Uninstaller);
+  if not FileExists(Uninstaller) then
+    exit;
+  if AsUser then
+    Started := ExecAsOriginalUser(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code)
+  else
+    Started := Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Log('ancienne version ' + Uninstaller + ' : code ' + IntToStr(Code));
+  Tries := 0;
+  while Started and RegKeyExists(Root, OldKey) and (Tries < 240) do begin
+    Sleep(500);
+    Tries := Tries + 1;
+  end;
+  Result := Started and not RegKeyExists(Root, OldKey);
+end;
+
+{ mise à jour : arrêter, mettre les réglages à l'abri, désinstaller l'ancienne version, remettre les réglages }
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Code: Integer;
+  Removed: Boolean;
+begin
+  Result := '';
+  if not RegKeyExists(HKLM, OldKey) and not RegKeyExists(HKCU, OldKey) then
+    exit;
+  WizardForm.PreparingLabel.Caption := 'Remplacement de l''ancienne version…';
   Exec(ExpandConstant('{sys}\schtasks.exe'), '/end /tn "{#AppName} Capteurs"', '', SW_HIDE, ewWaitUntilTerminated, Code);
   if FileExists(ExpandConstant('{app}\{#Exe}')) then
     Exec(ExpandConstant('{app}\{#Exe}'), '--stop', '', SW_HIDE, ewWaitUntilTerminated, Code);
-  Result := '';
+  if not SaveSettings(False) or not SaveSettings(True) then begin
+    Result := 'Vos réglages n''ont pas pu être mis à l''abri. Rien n''a été désinstallé. Fermez STP Dashboard puis relancez l''installation.';
+    exit;
+  end;
+  Removed := RemoveOld(HKLM, False);
+  Removed := RemoveOld(HKCU, True) and Removed;
+  RestoreSettings(False);
+  RestoreSettings(True);
+  if not Removed then
+    Result := 'L''ancienne version n''a pas pu être désinstallée. Désinstallez-la depuis « Applications installées », puis relancez cette installation.';
 end;
