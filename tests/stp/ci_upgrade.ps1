@@ -63,7 +63,9 @@ Test-Step 'le programme installe interroge GitHub Releases' ($p.ExitCode -eq 0) 
 
 if (Test-Path tests\stp\ci_runtime.ps1) { & tests\stp\ci_runtime.ps1; $script:failed += $LASTEXITCODE }
 
-$p = Start-Process "$app\unins000.exe" -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru
+$uninstaller = (Get-ItemProperty $key).UninstallString.Trim('"')
+Test-Step 'desinstalleur present apres les remplacements' (Test-Path $uninstaller) "($(Split-Path $uninstaller -Leaf) ; $((Get-ChildItem $app -Filter unins*).Name -join ' '))"
+$p = Start-Process $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru
 $p.WaitForExit(300000) | Out-Null; Start-Sleep 15
 Test-Step 'desinstallation complete' (-not (Test-Path $key) -and -not (Test-Path "$app\STPDashboard.exe"))
 Test-Step 'service retire' (-not (Get-Service LibreHardwareService -ErrorAction SilentlyContinue))

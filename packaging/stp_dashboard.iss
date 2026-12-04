@@ -267,10 +267,13 @@ begin
     Started := Exec(Uninstaller, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, Code);
   Log('ancienne version ' + Uninstaller + ' : code ' + IntToStr(Code));
   Tries := 0;
-  while Started and RegKeyExists(Root, OldKey) and (Tries < 240) do begin
+  { le désinstalleur s'efface lui-même après coup : attendre sa disparition, sinon il pourrait effacer le nouveau }
+  while Started and (RegKeyExists(Root, OldKey) or FileExists(Uninstaller)) and (Tries < 240) do begin
     Sleep(500);
     Tries := Tries + 1;
   end;
+  if Started then
+    Sleep(2000);
   Result := Started and not RegKeyExists(Root, OldKey);
 end;
 
