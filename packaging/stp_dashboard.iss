@@ -73,7 +73,6 @@ Filename: "{app}\{#Exe}"; Description: "Lancer {#AppName}"; Flags: nowait postin
 [UninstallRun]
 Filename: "{app}\{#Exe}"; Parameters: "--stop"; Flags: runhidden waituntilterminated; RunOnceId: "StopEngine"
 Filename: "{app}\{#Exe}"; Parameters: "--unregister-task"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveTask"
-Filename: "{sys}\msiexec.exe"; Parameters: "/x ""{app}\_internal\external\LibreHardwareService\LibreHardwareService.msi"" /qn /norestart"; Flags: runhidden waituntilterminated; Check: ServiceIsOurs; RunOnceId: "RemoveService"
 
 [Registry]
 Root: HKLM; Subkey: "SOFTWARE\{#AppName}"; Flags: uninsdeletekey
@@ -175,6 +174,13 @@ begin
   end else
     SuppressibleMsgBox('Le service des capteurs n''a pas pu être installé.' + #13#10 +
       'La température du processeur affichera « -- » ; tout le reste fonctionne.', mbInformation, MB_OK, IDOK);
+end;
+
+{ décidé au moment de la désinstallation : un « Check » de [UninstallRun] serait évalué pendant l'installation }
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if (CurUninstallStep = usUninstall) and ServiceIsOurs then
+    Hidden(ExpandConstant('{sys}\msiexec.exe'), ExpandConstant('/x "{app}\_internal\external\LibreHardwareService\LibreHardwareService.msi" /qn /norestart'));
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

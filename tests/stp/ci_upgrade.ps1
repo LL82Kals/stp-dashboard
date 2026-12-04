@@ -22,7 +22,8 @@ $code = Install $Old 'ancienne.log'
 Test-Step 'ancienne version installee' ($code -in 0, 3010) "(code $code)"
 $before = (Get-ItemProperty $key).DisplayVersion
 New-Item -ItemType Directory -Force $data | Out-Null
-$config = "# reglage-temoin`r`nconfig:`r`n  THEME: STPD_3`r`n"
+# reglages valides (des reglages abimes seraient remis par defaut) avec un temoin
+$config = "# reglage-temoin`r`n" + ([IO.File]::ReadAllText("$PWD\packaging\config.default.yaml") -replace 'THEME: \S+', 'THEME: STPD_3')
 [IO.File]::WriteAllText("$data\config.yaml", $config)
 Set-Content "$data\temoin.txt" 'garde-moi'
 Set-Content "$app\_internal\residu.txt" 'ancien'
