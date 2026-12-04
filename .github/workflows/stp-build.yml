@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          ref: 8f7f70c   # 1.0.0-beta.2 : ancienne version pour l'essai de mise a jour
+          ref: 8f7f70c7a15abf2c6f11740c4d484fd43fb2307f   # 1.0.0-beta.2 : ancienne version pour l'essai de mise a jour
           fetch-depth: 0
           path: old
       - uses: actions/setup-python@v5
